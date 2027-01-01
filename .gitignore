@@ -1,8 +1,2 @@
-# ASH FILES
-ash-source.sh
-ash.config.yaml
-
-# GENERIC & TEST FILES
-test*.py
+./lib/*
 .DS_Store
-__pycache__/

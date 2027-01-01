@@ -1,124 +1,102 @@
-# ASH - AutoShell
+# ASH - Auto SHell
 
-## Philosophy
-ASH is a lightweight CLI tool built by a developer, for developers. It aims to stay minimal  
-by default, yet powerful when you need it — making complexity a choice, not a burden.
+ASH is a lightweight CLI to easily create and organize different tools and commands, without putting everything in a single file.
 
-## Reserved Keywords
-- YAML key `cmd` in the YAML file: Defines the shell code of a function
-- YAML key prefix `$` in the YAML file: Defines the metadata of a function
-- Command names prefix `ash-`: Reserved for ASH built-in functions
-- File `ash.config.yaml`: Defines the main configuration and command registry
-- File `ash-source.sh`: Reserved to source custom commands in current shell
-
-## File Location
-To mitigate issues, the `ash.py` and `ash.config.yaml` file should always stay in the same directory.   
-As for where to put these files on your machine, these locations are suggested (but not required):
-- Mac: `~/.config/ash/`
-- Windows: `%APPDATA%\ash\`
-- Linux: `~/.config/ash/` or `/usr/local/share/ash/`
-
-## Installation
-### 1. Clone the repository:
-```shell
-git clone https://github.com/jean-brg/ash.git
-cd ash
+## How to install
+### 1. Clone the repository
+Clone the ASH repository into your home directory:
+```zsh
+git clone https://github.com/jean-brg/ash.git ~/ash
 ```
 
-### 2. Add ASH to your shell
-Add the following function to your shell configuration file  
-(~/.zshrc for Zsh, ~/.bashrc or ~/.bash_profile for Bash):
+### 2. Link ASH to your terminal
+Add the following line in your `.zshrc` file:
+```zsh
+source ~/ash/ash.sh
 ```
-ash() {
-    python3 /path/to/ash.py "$@"
-}
+\* Your `.zshrc` file also lives in your home directory (`~`) by default. If it lives somewhere else, use a path from it to `~/ash/ash.sh` (or `"$HOME/ash/ash.sh"`).
+\* ASH only supports ZSH for the time being. BASH support will be implemented later
+
+### 3. Start Automating
+Everything is set up to start automating. You can import new tools by placing them in the `~/ash/tools` directory.
+
+## How to create a new shell tool
+In its simplest form, a tool is simply a folder in the `~/ash/tools` directory with an `init.sh` file. That file is then `source`'d when a new terminal session starts, and all functions defined in it are now accessible.
+```text
+~/ash
+├── ash.sh
+├── lib
+└── tools
+    └── helloworld
+        └── init.sh
 ```
-Then restart your terminal or run:
-```shell
-source ~/.zshrc    # or ~/.bashrc
-```
 
-### 3. Optional: Copy the sample commands
-```shell
-cp ash.config.sample.yaml ash.config.yaml
-```
-You can now edit `ash.config.yaml` to add your own commands.
-
-### 4. Optional: Set up `ash-source`
-See below for detail
-
-## Using ash-source
-### What is ash-source
-The `ash-source` command imports your ASH commands into the current shell to  
-make them feel like native functions. This also means they won't have to be   
-prefixed with `ash` to be called.
-
-### How to use it
-Due to Python’s process isolation, shell functions cannot persist automatically across sessions.   
-Therefore, `ash-source` needs to be run once per shell session, or added to your shell’s startup script.   
-
-You can add the following function to your shell configuration file:   
-(`~/.zshrc` for ZSH, `~/.bashrc` for Bash, or `~/.bash_profile` for Bash on macOS):
-
-```shell
-# For ZSH and BASH
-ash-source() {
-    python3 /path/to/ash.py --source
-    source ash-source.sh
-    rm ash-source.sh
-}
-
-# For Windows PowerShell
-ash-source() {
-    python3 /path/to/ash.py --source
-    . ash-source.sh
-    rm ash-source.sh
+Inside the `init.sh`, you can place:
+```zsh
+function helloworld() {
+    echo "Hello world from ASH!"
 }
 ```
 
-And then reload the shell configurations using the appropriate file path:
-```shell
-source ~/.zshrc
+### Tool Performance Notice
+Since the `init.sh` file is read with `source`, the file is executed, so any logic placed outside of a function will be performed. To avoid slow start up times, place all logic inside dedicated functions:
+```zsh
+# init.sh
+function ash_tool() {
+    # Only runs when function is called
+    echo "Hello ASH"
+}
+
+# Runs on start up
+echo "Hello world"
 ```
 
-## Using ash-repl
-The `ash-repl` command will run a small REPL where you can run all ASH commands without needing the `ash` prefix.  
-For it to run properly, ensure you have set the correct config value for `python-cli-command`.
-To exit the repl, type `ash-exit` or `!!`.
+## How to create a new Python tool
+Python tools use the same tool folder convention under `~/ash/tools`, and delegate execution to `$ASH_PYTHON_EXEC` (which points to `~/ash/lib/venv/bin/python` when available, or falls back to `python3` if not).
 
-## Contributing
+### 1. Create a Virtual Environment
+Create a virtual environment inside the `~/ash/lib` directory, using `python3 -m venv ~/ash/lib/venv`.   
+Having a shared `venv` reduces duplicate dependencies to save on space.   
+```text
+~/ash
+├── ash.sh
+├── lib
+│   └── venv
+└── tools
+```
 
-Contributions are welcome! If you would like to suggest improvements, report bugs, or add features, please follow these steps:
+### 2. Create your Python script
+Create a Python file and add it to the tool's directory
+```py
+import sys
 
-1. Fork the repository.
-2. Create a new branch for your feature or bugfix.
-3. Make your changes and commit them with clear, descriptive messages.
-4. Push your branch to your forked repository.
-5. Submit a Pull Request from your branch to this repository's main branch.
+print("Hello world!")
+print(f"With the following args: {sys.argv[1:]}")
+```
 
-Please ensure your code follows the existing style. For any questions or discussions, you can open an issue in the repository.
+The file structure will resemble the following:
+```text
+~/ash
+├── ash.sh
+├── lib
+│   └── venv
+└── tools
+    └── python_tool
+        ├── init.sh
+        └── python_tool.py
+```
 
-Thank you for your contributions!
+### 3. Expose it as a shell function in `init.sh` using `$ASH_PYTHON_EXEC` and `$ASH_TOOL_DIR`:
+```zsh
+function python_tool() {
+    "$ASH_PYTHON_EXEC" "$ASH_TOOL_DIR/python_tool/python_tool.py" "$@"
+}
+```
 
+### 4. Reload your shell (`source ~/.zshrc`) and run `python_tool <args>`.
 
-## Development
-### MVP 1:
-- [X] Add parameter substitution
-- [X] Add plugin infrastructure
-
-### MVP 2:
-- [X] Add basic configs
-- [>] Autocomplete / Suggestions
-- [X] Find a way to ensure all paramters have been filled in
-- [X] Add the `ash-source` feature 
-    - Sources/dot-sources every function into the current shell to act as native functions
-- [X] Update README (Adding ash as an alias, reserved keywords, using ash-source, file location, installation guide)
-
-### MVP 3:
-- [X] Add the `ash ash-repl` feature
-    - A custom loop where custom functions can be called without needing the `ash` command prefix 
-- [X] Add the `ash ash-info <command>` feature
-    - Displays the metadata of a given function, described as `$desc: "..."` in the YAML file
-
-### MVP 4:
-- [ ] Get valuble user feedback to plan future progress
+## Future works
+- Make ASH compatible with BASH-shells
+- A command to list all new tools added by ASH
+- A warning if a function name from one tool overrides a function name in another tool
+- A way for people to easily share and download their tools with others
